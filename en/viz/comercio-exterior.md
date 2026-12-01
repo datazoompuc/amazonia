@@ -7,21 +7,15 @@ description: "Foreign trade in the Legal Amazon: export value and quantity by mu
 
 <link rel="stylesheet" href="style.css">
 
-<br>
-
 <h1 class="title-about">Foreign Trade</h1>
 
-<br>
-
-<p class="text-center" style="max-width: 900px; margin: 0 auto;">
+<p class="text-center viz-intro">
   Explore the Legal Amazon's exports from 1997 to today: municipality ranking,
   composition by product category, year-over-year change, trends, free comparison
   and a map. Switch between <strong>value</strong> in dollars and
   <strong>quantity</strong> in kilos, and break the data down by municipality,
   product or destination country.
 </p>
-
-<br>
 
 <!-- The static app, served by GitHub Pages from the datazoom_viz repository.
        ?embed=1 hides what this page already shows: brand, description, logo and the
@@ -92,9 +86,28 @@ data &lt;- datazoom.amazonia::load_br_trade(
 <style>
   /* same code block used in Codes and Data */
   .dzam-code { background:#f6f8fa; border:1px solid #e1e4e8; border-radius:8px; padding:12px; overflow:auto; }
-  .viz-embed { height: calc(100vh - 180px); min-height: 760px; display: block; }
-  @media (max-width: 992px) { .viz-embed { height: 80vh !important; min-height: 620px; } }
-  @media (max-width: 576px) { .viz-embed { height: 85vh !important; min-height: 560px; } }
+  /* O cabeçalho desta página disputa altura com o painel. Ver amazonia#20.
+     Os 180px aqui eram um chute, e errado: nav bar, título e parágrafo somavam
+     340px, e o min-height de 760px ainda ganhava do cálculo em qualquer tela
+     com menos de ~940px de altura. Num MacBook Air isso dava um quadro de
+     760px com 440px visíveis, e a página rolando 1200px.
+
+     Agora a conta bate com o cabeçalho real, e o piso é o que o painel de fato
+     precisa: abaixo de 560px a barra lateral começa a cortar. Onde nem isso
+     cabe, numa tela de 768px, nenhum arranjo de CSS resolve e o caminho é o
+     botão de tela cheia do app. */
+  .viz-embed { height: calc(100vh - 175px); min-height: 600px; display: block; }
+  @media (max-width: 992px) { .viz-embed { height: 80vh !important; min-height: 560px; } }
+  @media (max-width: 576px) { .viz-embed { height: 85vh !important; min-height: 520px; } }
+
+  /* O h1 do site vai até 8rem, o que faz sentido numa capa e não numa página
+     cujo conteúdo é um painel. Só aqui, menor. Economiza ~110px de cabeçalho,
+     que vão todos para o quadro. */
+  .title-about { font-size: clamp(2rem, 2.2vw + 0.9rem, 3.1rem) !important; }
+  .viz-intro {
+    font-size: clamp(1rem, 0.5vw + 0.85rem, 1.15rem) !important;
+    max-width: 820px; margin: 14px auto 0 !important; line-height: 1.5;
+  }
 </style>
 
 <br><br>
