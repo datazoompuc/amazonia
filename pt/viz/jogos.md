@@ -2882,6 +2882,12 @@ function extractNumericScore(scoreVal) {
   return m ? parseInt(m[0], 10) : 0;
 }
 
+function parseTimeToSeconds(timeStr) {
+  var m = String(timeStr || "").match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return Infinity;
+  return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+}
+
 function saveRecord(playerName, mode, scoreVal, timeStr) {
   var modeKey = normalizeLeaderboardModeKey(mode);
   var numericScore = extractNumericScore(scoreVal);
@@ -2999,7 +3005,10 @@ function renderLeaderboard() {
       : merged.filter(function(item) { return item.modeKey === selectedMode; });
 
     filtered.sort(function(a, b) {
-      return b.numericScore - a.numericScore;
+      if (b.numericScore !== a.numericScore) {
+        return b.numericScore - a.numericScore;
+      }
+      return parseTimeToSeconds(a.time) - parseTimeToSeconds(b.time);
     });
 
     if (filtered.length === 0) {
