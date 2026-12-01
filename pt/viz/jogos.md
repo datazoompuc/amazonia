@@ -1360,8 +1360,8 @@ var STATE_GRID_DIMENSIONS = [
   { id: "st_area_sub300k", name: "Área Territorial < 300.000 km²", desc: "MapBiomas (2024)", check: function(s) { return (s.area_km2 || 0) < 300000; } },
 
   // 3. Demografia (IBGE População)
-  { id: "st_pop_15m", name: "População maior que 1,5 milhão", desc: "IBGE População", check: function(s) { return s.pop > 1500000; } },
-  { id: "st_pop_sub1m", name: "População menor que 1 milhão", desc: "IBGE População", check: function(s) { return s.pop < 1000000; } },
+  { id: "st_pop_15m", name: "População maior que 1,5 milhão", desc: "IBGE População (2026)", check: function(s) { return s.pop > 1500000; } },
+  { id: "st_pop_sub1m", name: "População menor que 1 milhão", desc: "IBGE População (2026)", check: function(s) { return s.pop < 1000000; } },
 
   // 4. Uso da Terra e Floresta (MapBiomas)
   { id: "st_forest_70", name: "Mais de 70% de Floresta Nativa", desc: "MapBiomas (2024)", check: function(s) { return (s.forest_pct || 0) > 70.0; } },
@@ -1370,9 +1370,9 @@ var STATE_GRID_DIMENSIONS = [
 
   // 5. Economia & Comércio Exterior (Comex Stat e IBGE PIB)
   { id: "st_exp_1bi", name: "Exportações > US$ 1 bilhão FOB", desc: "Comex Stat (2025)", check: function(s) { return (s.exports_usd || 0) > 1000000000; } },
-  { id: "st_exp_pc_1k", name: "Exportação > US$ 1.000 / hab", desc: "Comex Stat / IBGE População", check: function(s) { return (s.exports_pc || 0) > 1000.0; } },
-  { id: "st_gdp_50bi", name: "PIB Estadual > R$ 50 bilhões", desc: "IBGE PIB dos Municípios", check: function(s) { return (s.gdp_mil || 0) > 50000000; } },
-  { id: "st_gd_ppc_25k", name: "PIB per capita > R$ 25.000", desc: "IBGE PIB dos Municípios", check: function(s) { return (s.gd_ppc || 0) > 25000; } },
+  { id: "st_exp_pc_1k", name: "Exportação > US$ 1.000 / hab", desc: "Comex Stat (2025) / IBGE População", check: function(s) { return (s.exports_pc || 0) > 1000.0; } },
+  { id: "st_gdp_50bi", name: "PIB Estadual > R$ 50 bilhões", desc: "IBGE PIB dos Municípios (2023)", check: function(s) { return (s.gdp_mil || 0) > 50000000; } },
+  { id: "st_gd_ppc_25k", name: "PIB per capita > R$ 25.000", desc: "IBGE PIB dos Municípios (2023)", check: function(s) { return (s.gd_ppc || 0) > 25000; } },
 
   // 6. Nome do Estado (senso comum — sem fonte de base de dados)
   { id: "st_letra_a", name: "Nome começa com a letra A", desc: "", check: function(s) { return s.name.charAt(0) === 'A'; } },
@@ -1385,18 +1385,18 @@ var MUNI_GRID_DIMENSIONS = [
   { id: "mu_am_ro", name: "Pertence ao Amazonas ou Rondônia", desc: "", check: function(m) { return ["AM", "RO"].indexOf(m.uf) !== -1; } },
   { id: "mu_ma_to", name: "Pertence ao Maranhão ou Tocantins", desc: "", check: function(m) { return ["MA", "TO"].indexOf(m.uf) !== -1; } },
   { id: "mu_ac_ap_rr", name: "Pertence ao Acre, Amapá ou Roraima", desc: "", check: function(m) { return ["AC", "AP", "RR"].indexOf(m.uf) !== -1; } },
-  { id: "mu_pop_50k", name: "População > 50.000 habitantes", desc: "IBGE População", check: function(m) { return m.pop > 50000; } },
-  { id: "mu_pop_20k", name: "População > 20.000 habitantes", desc: "IBGE População", check: function(m) { return m.pop > 20000; } },
-  { id: "mu_pop_sub15k", name: "População < 15.000 habitantes", desc: "IBGE População", check: function(m) { return m.pop < 15000; } },
+  { id: "mu_pop_50k", name: "População > 50.000 habitantes", desc: "IBGE População (2026)", check: function(m) { return m.pop > 50000; } },
+  { id: "mu_pop_20k", name: "População > 20.000 habitantes", desc: "IBGE População (2026)", check: function(m) { return m.pop > 20000; } },
+  { id: "mu_pop_sub15k", name: "População < 15.000 habitantes", desc: "IBGE População (2026)", check: function(m) { return m.pop < 15000; } },
   { id: "mu_area_10k", name: "Área Territorial > 10.000 km²", desc: "MapBiomas (2024)", check: function(m) { return (m.area_km2 || 0) > 10000; } },
   { id: "mu_area_sub2k", name: "Área Territorial < 2.000 km²", desc: "MapBiomas (2024)", check: function(m) { return (m.area_km2 || 0) < 2000; } },
   { id: "mu_forest_75", name: "Mais de 75% de Floresta Nativa", desc: "MapBiomas (2024)", check: function(m) { return (m.forest_pct || 0) > 75.0; } },
   { id: "mu_forest_sub50", name: "Menos de 50% de Cobertura Florestal", desc: "MapBiomas (2024)", check: function(m) { return (m.forest_pct || 0) < 50.0; } },
   { id: "mu_exp_1m", name: "Exportador (> US$ 1 milhão FOB)", desc: "Comex Stat (2025)", check: function(m) { return (m.exports_usd || 0) > 1000000; } },
   { id: "mu_exp_10m", name: "Exportador (> US$ 10 milhões FOB)", desc: "Comex Stat (2025)", check: function(m) { return (m.exports_usd || 0) > 10000000; } },
-  { id: "mu_exp_pc_500", name: "Exportação > US$ 500 / hab", desc: "Comex Stat / IBGE População", check: function(m) { return (m.exports_pc || 0) > 500.0; } },
-  { id: "mu_gd_ppc_35k", name: "PIB per capita > R$ 35.000", desc: "IBGE PIB dos Municípios", check: function(m) { return (m.gd_ppc || 0) > 35000; } },
-  { id: "mu_gdp_500m", name: "PIB Municipal > R$ 500 milhões", desc: "IBGE PIB dos Municípios", check: function(m) { return (m.gdp_mil || 0) > 500000; } },
+  { id: "mu_exp_pc_500", name: "Exportação > US$ 500 / hab", desc: "Comex Stat (2025) / IBGE População", check: function(m) { return (m.exports_pc || 0) > 500.0; } },
+  { id: "mu_gd_ppc_35k", name: "PIB per capita > R$ 35.000", desc: "IBGE PIB dos Municípios (2023)", check: function(m) { return (m.gd_ppc || 0) > 35000; } },
+  { id: "mu_gdp_500m", name: "PIB Municipal > R$ 500 milhões", desc: "IBGE PIB dos Municípios (2023)", check: function(m) { return (m.gdp_mil || 0) > 500000; } },
   { id: "mu_letra_smp", name: "Nome começa com S, M ou P", desc: "", check: function(m) { return ["S", "M", "P"].indexOf(m.name.charAt(0)) !== -1; } }
 ];
 
@@ -2307,7 +2307,7 @@ var QUESTION_SPECS = [
     unit: "R$",
     question: "Qual cidade apresenta MAIOR PIB per capita?",
     hint: "O PIB per capita divide o valor adicionado de toda a economia local pelo número de habitantes, revelando a produtividade econômica média do município.",
-    source: "IBGE / PIB dos Municípios",
+    source: "IBGE / PIB dos Municípios (2023)",
     rCode: "datazoom.amazonia::load_pibmunic()",
     filterFn: function(m) { return m.pop >= 15000 && (m.gd_ppc || 0) >= 15000; },
     isPeer: function(a, b) {
@@ -2322,7 +2322,7 @@ var QUESTION_SPECS = [
     unit: "milhões R$",
     question: "Qual cidade possui MAIOR PIB total (produção econômica municipal)?",
     hint: "Soma de todos os bens e serviços finais produzidos a preços correntes no município, refletindo a escala econômica agregada da localidade.",
-    source: "IBGE / PIB dos Municípios",
+    source: "IBGE / PIB dos Municípios (2023)",
     rCode: "datazoom.amazonia::load_pibmunic()",
     filterFn: function(m) { return m.pop >= 25000 && (m.gdp_mil || 0) >= 300000; },
     isPeer: function(a, b) {
@@ -2337,7 +2337,7 @@ var QUESTION_SPECS = [
     unit: "% floresta",
     question: "Qual cidade possui MAIOR proporção de floresta nativa preservada (% do território)?",
     hint: "Calculado pela razão oficial entre a área de cobertura florestal natural e a área territorial total do município monitorada por satélite.",
-    source: "MapBiomas Coleção 9 (2024)",
+    source: "MapBiomas Coleção 10 (2024)",
     rCode: "datazoom.amazonia::load_mapbiomas(dataset = 'municipality_coverage')",
     filterFn: function(m) { return m.pop >= 15000 && (m.forest_pct || 0) >= 5; },
     isPeer: function(a, b) {
@@ -2352,7 +2352,7 @@ var QUESTION_SPECS = [
     unit: "habitantes",
     question: "Qual cidade possui MAIOR população residente?",
     hint: "População residente estimada pelos levantamentos demográficos e Censos oficiais do IBGE.",
-    source: "IBGE / Estimativas & Censo",
+    source: "IBGE / Estimativas & Censo (2026)",
     rCode: "datazoom.amazonia::load_population()",
     filterFn: function(m) { return m.pop >= 20000; },
     isPeer: function(a, b) {
@@ -2368,7 +2368,7 @@ var QUESTION_SPECS = [
     unit: "km²",
     question: "Qual cidade possui MAIOR extensão territorial (área em km²)?",
     hint: "Área territorial total oficial da malha municipal calculada pelo IBGE e MapBiomas.",
-    source: "MapBiomas Coleção 9 (2024)",
+    source: "MapBiomas Coleção 10 (2024)",
     rCode: "datazoom.amazonia::load_mapbiomas(dataset = 'municipality_coverage')",
     filterFn: function(m) { return m.pop >= 10000 && (m.area_km2 || 0) >= 1000; },
     isPeer: function(a, b) {
@@ -3041,8 +3041,6 @@ fetch(DATA_JSON_URL)
         pop: s.pop,
         n_munis: s.n_munis,
         area_km2: s.area_km2,
-        cattle: s.cattle,
-        soy: s.soy,
         gdp_mil: s.gdp_mil,
         gd_ppc: s.gd_ppc,
         exports_usd: s.exports_usd,
@@ -3063,8 +3061,7 @@ fetch(DATA_JSON_URL)
         gd_ppc: m.gd_ppc,
         exports_usd: m.exports_usd,
         exports_pc: m.exports_pc || (m.pop ? Math.round(m.exports_usd / m.pop) : 0),
-        forest_pct: m.forest_pct,
-        in_arco: !!ARCO_DESMATAMENTO_NAMES[m.name]
+        forest_pct: m.forest_pct
       };
     });
 
