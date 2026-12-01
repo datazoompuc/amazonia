@@ -58,10 +58,9 @@ jobs:
           assert len(munis) == 772, f"Esperados 772 municipios da Amazonia Legal (legal_amazon == 1), encontrado: {len(munis)}"
 
           required_cols = [
-              "name", "uf", "pop", "area_km2", "gdp_mil", "gd_ppc",
-              "cattle", "soy", "corn", "cassava", "rice", "exports_usd",
-              "forest_km2", "forest_pct", "pasture_km2", "agri_km2",
-              "deforest_acc_km2", "deforest_inc_km2", "ips", "empresas", "ocupados"
+              "id", "name", "uf", "pop", "area_km2", "gdp_mil", "gd_ppc",
+              "exports_usd", "exports_pc",
+              "forest_km2", "forest_pct", "pasture_km2", "agri_km2"
           ]
           for row in munis:
               for col in required_cols:
@@ -87,12 +86,6 @@ jobs:
           repository: datazoompuc/datazoom_viz
           path: datazoom_viz
 
-      - name: Checkout datazoom.amazonia (municipalities.rda)
-        uses: actions/checkout@v4
-        with:
-          repository: datazoompuc/datazoom.amazonia
-          path: datazoom.amazonia
-
       - uses: r-lib/actions/setup-r@v2
         with:
           use-public-rspm: true
@@ -106,7 +99,6 @@ jobs:
         working-directory: amazonia-site
         env:
           DATAZOOM_VIZ_DIR: "../datazoom_viz"
-          AMAZONIA_PKG_DIR: "../datazoom.amazonia"
           OUT_JSON_PATH: "assets/data/minigames_data.json"
         run: Rscript scripts/export_minigames_web.R
 

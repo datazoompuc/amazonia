@@ -63,7 +63,16 @@ function doGet() {
       return item.score > 0 && item.name.length > 0;
     });
 
-    rows.sort(function(a, b) { return b.score - a.score; });
+    function detailTimeToSeconds_(detailStr) {
+      const m = String(detailStr || "").match(/(\d{1,2}):(\d{2})/);
+      if (!m) return Number.MAX_SAFE_INTEGER;
+      return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    }
+
+    rows.sort(function(a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return detailTimeToSeconds_(a.detail) - detailTimeToSeconds_(b.detail);
+    });
     return jsonResponse_({
       updated_at: new Date().toISOString(),
       source: "Data Zoom Amazonia - Nuvem Oficial",

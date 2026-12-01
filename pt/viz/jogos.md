@@ -618,19 +618,38 @@ description: "Explore os microdados oficiais da Amazônia Legal pelos nossos min
     border-collapse: collapse;
     margin-top: 14px;
     font-size: 13px;
+    text-align: left;
   }
   .leaderboard-table th {
-    text-align: left;
-    padding: 8px 12px;
+    text-align: left !important;
+    vertical-align: middle;
+    padding: 9px 12px;
     background: #eef5ee;
     border-bottom: 2px solid #cfdecf;
     color: #2e4d32;
     font-weight: 700;
   }
   .leaderboard-table td {
-    padding: 8px 12px;
+    text-align: left !important;
+    vertical-align: middle;
+    padding: 9px 12px;
     border-bottom: 1px solid #e5ece5;
     color: #333;
+  }
+  .lb-mode-select {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e3320;
+    background: #ffffff;
+    border: 1px solid #bfd2bf;
+    border-radius: 4px;
+    padding: 5px 10px;
+    cursor: pointer;
+    outline: none;
+  }
+  .lb-mode-select:focus {
+    border-color: var(--green-btn);
+    box-shadow: 0 0 0 2px rgba(47, 125, 50, 0.14);
   }
 
   .hint-container {
@@ -1234,9 +1253,18 @@ description: "Explore os microdados oficiais da Amazônia Legal pelos nossos min
        PAINEL 3: RECORDES E PLACAR
        ========================================================= -->
   <div class="game-panel" id="panel-scores">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
       <h3 style="font-size: 16px; font-weight: 700; color: #1e3320; margin: 0;">Placar Oficial de Recordes</h3>
-      <span style="font-size: 11px; color: #2e4d32; font-weight: 600;" id="lb-sync-badge">Sincronizado</span>
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <select id="lb-mode-filter" class="lb-mode-select" onchange="renderLeaderboard()" aria-label="Filtrar modo do ranking">
+          <option value="all">Todos os Modos</option>
+          <option value="grid-easy">Modo Grid (Estados)</option>
+          <option value="grid-hard">Modo Grid (Municípios)</option>
+          <option value="versus">Modo Versus</option>
+          <option value="streak">Modo Streak</option>
+        </select>
+        <span style="font-size: 11px; color: #2e4d32; font-weight: 600;" id="lb-sync-badge">Sincronizado</span>
+      </div>
     </div>
     <div class="leaderboard-table-wrap">
       <table class="leaderboard-table">
@@ -1318,64 +1346,58 @@ function formatMetricUnit(val, unit) {
 // DIMENSOES ATOMICAS PARA O GERADOR PROCEDURAL DO MODO GRID (BASES AUDITADAS)
 // ==============================================================================
 var STATE_GRID_DIMENSIONS = [
-  // 1. Geografia Política & Fronteiras
-  { id: "st_fronteira", name: "Fronteira internacional", desc: "Geografia Oficial", check: function(s) { return ["AC", "AM", "AP", "MT", "PA", "RO", "RR"].indexOf(s.uf) !== -1; } },
-  { id: "st_norte", name: "Pertence à Região Norte", desc: "Divisão Regional IBGE", check: function(s) { return ["AC", "AP", "AM", "PA", "RO", "RR", "TO"].indexOf(s.uf) !== -1; } },
-  { id: "st_ocidental", name: "Amazônia Ocidental", desc: "AC, AM, RO ou RR (SUFRAMA)", check: function(s) { return ["AC", "AM", "RO", "RR"].indexOf(s.uf) !== -1; } },
-  { id: "st_oriental", name: "Amazônia Oriental", desc: "AP, MA, MT, PA ou TO", check: function(s) { return ["AP", "MA", "MT", "PA", "TO"].indexOf(s.uf) !== -1; } },
-  { id: "st_litoral", name: "Possui costa litorânea (marítima)", desc: "AP, MA ou PA (IBGE)", check: function(s) { return ["AP", "MA", "PA"].indexOf(s.uf) !== -1; } },
+  // 1. Geografia Política & Fronteiras (senso comum — sem fonte de base de dados)
+  { id: "st_fronteira", name: "Fronteira internacional", desc: "", check: function(s) { return ["AC", "AM", "AP", "MT", "PA", "RO", "RR"].indexOf(s.uf) !== -1; } },
+  { id: "st_norte", name: "Pertence à Região Norte", desc: "", check: function(s) { return ["AC", "AP", "AM", "PA", "RO", "RR", "TO"].indexOf(s.uf) !== -1; } },
+  { id: "st_ocidental", name: "Amazônia Ocidental", desc: "", check: function(s) { return ["AC", "AM", "RO", "RR"].indexOf(s.uf) !== -1; } },
+  { id: "st_oriental", name: "Amazônia Oriental", desc: "", check: function(s) { return ["AP", "MA", "MT", "PA", "TO"].indexOf(s.uf) !== -1; } },
+  { id: "st_litoral", name: "Possui costa litorânea (marítima)", desc: "", check: function(s) { return ["AP", "MA", "PA"].indexOf(s.uf) !== -1; } },
 
   // 2. Malha Municipal & Dimensão Territorial
-  { id: "st_munis_100", name: "Mais de 100 municípios", desc: "IBGE Malha Municipal", check: function(s) { return (s.n_munis || 0) > 100; } },
-  { id: "st_munis_sub70", name: "Menos de 70 municípios", desc: "IBGE Malha Municipal", check: function(s) { return (s.n_munis || 0) < 70; } },
-  { id: "st_area_500k", name: "Área Territorial > 500.000 km²", desc: "IBGE Malha Municipal", check: function(s) { return (s.area_km2 || 0) > 500000; } },
-  { id: "st_area_sub300k", name: "Área Territorial < 300.000 km²", desc: "IBGE Malha Municipal", check: function(s) { return (s.area_km2 || 0) < 300000; } },
+  { id: "st_munis_100", name: "Mais de 100 municípios", desc: "", check: function(s) { return (s.n_munis || 0) > 100; } },
+  { id: "st_munis_sub70", name: "Menos de 70 municípios", desc: "", check: function(s) { return (s.n_munis || 0) < 70; } },
+  { id: "st_area_500k", name: "Área Territorial > 500.000 km²", desc: "MapBiomas (2024)", check: function(s) { return (s.area_km2 || 0) > 500000; } },
+  { id: "st_area_sub300k", name: "Área Territorial < 300.000 km²", desc: "MapBiomas (2024)", check: function(s) { return (s.area_km2 || 0) < 300000; } },
 
-  // 3. Demografia
-  { id: "st_pop_15m", name: "População maior que 1,5 milhão", desc: "IBGE Censo / Estimativas", check: function(s) { return s.pop > 1500000; } },
-  { id: "st_pop_sub1m", name: "População menor que 1 milhão", desc: "IBGE Censo / Estimativas", check: function(s) { return s.pop < 1000000; } },
+  // 3. Demografia (IBGE População)
+  { id: "st_pop_15m", name: "População maior que 1,5 milhão", desc: "IBGE População (2026)", check: function(s) { return s.pop > 1500000; } },
+  { id: "st_pop_sub1m", name: "População menor que 1 milhão", desc: "IBGE População (2026)", check: function(s) { return s.pop < 1000000; } },
 
   // 4. Uso da Terra e Floresta (MapBiomas)
   { id: "st_forest_70", name: "Mais de 70% de Floresta Nativa", desc: "MapBiomas (2024)", check: function(s) { return (s.forest_pct || 0) > 70.0; } },
   { id: "st_forest_80", name: "Mais de 80% de Floresta Nativa", desc: "MapBiomas (2024)", check: function(s) { return (s.forest_pct || 0) > 80.0; } },
   { id: "st_forest_sub60", name: "Menos de 60% de Cobertura Florestal", desc: "MapBiomas (2024)", check: function(s) { return (s.forest_pct || 0) < 60.0; } },
 
-  // 5. Agropecuária (IBGE PPM & PAM)
-  { id: "st_cattle_pop", name: "Mais gado bovino do que habitantes", desc: "IBGE PPM / Censo", check: function(s) { return (s.cattle || 0) > (s.pop || 0); } },
-  { id: "st_cattle_10m", name: "Rebanho bovino > 10 milhões de cabeças", desc: "IBGE PPM (2024)", check: function(s) { return (s.cattle || 0) > 10000000; } },
-  { id: "st_soy_1m", name: "Produção de Soja > 1 milhão de toneladas", desc: "IBGE PAM (2024)", check: function(s) { return (s.soy || 0) > 1000000; } },
-
-  // 6. Economia & Comércio Exterior
+  // 5. Economia & Comércio Exterior (Comex Stat e IBGE PIB)
   { id: "st_exp_1bi", name: "Exportações > US$ 1 bilhão FOB", desc: "Comex Stat (2025)", check: function(s) { return (s.exports_usd || 0) > 1000000000; } },
-  { id: "st_exp_pc_1k", name: "Exportação > US$ 1.000 / hab", desc: "Comex Stat / IBGE", check: function(s) { return (s.exports_pc || 0) > 1000.0; } },
-  { id: "st_gdp_50bi", name: "PIB Estadual > R$ 50 bilhões", desc: "IBGE Contas Regionais", check: function(s) { return (s.gdp_mil || 0) > 50000000; } },
-  { id: "st_gd_ppc_25k", name: "PIB per capita > R$ 25.000", desc: "IBGE Contas Regionais", check: function(s) { return (s.gd_ppc || 0) > 25000; } },
+  { id: "st_exp_pc_1k", name: "Exportação > US$ 1.000 / hab", desc: "Comex Stat (2025) / IBGE População", check: function(s) { return (s.exports_pc || 0) > 1000.0; } },
+  { id: "st_gdp_50bi", name: "PIB Estadual > R$ 50 bilhões", desc: "IBGE PIB dos Municípios (2023)", check: function(s) { return (s.gdp_mil || 0) > 50000000; } },
+  { id: "st_gd_ppc_25k", name: "PIB per capita > R$ 25.000", desc: "IBGE PIB dos Municípios (2023)", check: function(s) { return (s.gd_ppc || 0) > 25000; } },
 
-  // 7. Toponímia
-  { id: "st_letra_a", name: "Nome começa com a letra A", desc: "Toponímia oficial", check: function(s) { return s.name.charAt(0) === 'A'; } },
-  { id: "st_letra_mprt", name: "Nome começa com M, P, R ou T", desc: "Toponímia oficial", check: function(s) { return ["M", "P", "R", "T"].indexOf(s.name.charAt(0)) !== -1; } }
+  // 6. Nome do Estado (senso comum — sem fonte de base de dados)
+  { id: "st_letra_a", name: "Nome começa com a letra A", desc: "", check: function(s) { return s.name.charAt(0) === 'A'; } },
+  { id: "st_letra_mprt", name: "Nome começa com M, P, R ou T", desc: "", check: function(s) { return ["M", "P", "R", "T"].indexOf(s.name.charAt(0)) !== -1; } }
 ];
 
 var MUNI_GRID_DIMENSIONS = [
-  { id: "mu_pa", name: "Pertence ao Pará (PA)", desc: "144 municípios oficiais", check: function(m) { return m.uf === "PA"; } },
-  { id: "mu_mt", name: "Pertence ao Mato Grosso (MT)", desc: "141 municípios oficiais", check: function(m) { return m.uf === "MT"; } },
-  { id: "mu_am_ro", name: "Pertence ao Amazonas ou Rondônia", desc: "AM ou RO", check: function(m) { return ["AM", "RO"].indexOf(m.uf) !== -1; } },
-  { id: "mu_ma_to", name: "Pertence ao Maranhão ou Tocantins", desc: "MA ou TO", check: function(m) { return ["MA", "TO"].indexOf(m.uf) !== -1; } },
-  { id: "mu_ac_ap_rr", name: "Pertence ao Acre, Amapá ou Roraima", desc: "AC, AP ou RR", check: function(m) { return ["AC", "AP", "RR"].indexOf(m.uf) !== -1; } },
-  { id: "mu_pop_50k", name: "População > 50.000 habitantes", desc: "IBGE Censo / Estimativas", check: function(m) { return m.pop > 50000; } },
-  { id: "mu_pop_20k", name: "População > 20.000 habitantes", desc: "IBGE Censo / Estimativas", check: function(m) { return m.pop > 20000; } },
-  { id: "mu_pop_sub15k", name: "População < 15.000 habitantes", desc: "IBGE Censo / Estimativas", check: function(m) { return m.pop < 15000; } },
-  { id: "mu_area_10k", name: "Área Territorial > 10.000 km²", desc: "IBGE Malha Municipal", check: function(m) { return (m.area_km2 || 0) > 10000; } },
-  { id: "mu_area_sub2k", name: "Área Territorial < 2.000 km²", desc: "IBGE Malha Municipal", check: function(m) { return (m.area_km2 || 0) < 2000; } },
+  { id: "mu_pa", name: "Pertence ao Pará (PA)", desc: "", check: function(m) { return m.uf === "PA"; } },
+  { id: "mu_mt", name: "Pertence ao Mato Grosso (MT)", desc: "", check: function(m) { return m.uf === "MT"; } },
+  { id: "mu_am_ro", name: "Pertence ao Amazonas ou Rondônia", desc: "", check: function(m) { return ["AM", "RO"].indexOf(m.uf) !== -1; } },
+  { id: "mu_ma_to", name: "Pertence ao Maranhão ou Tocantins", desc: "", check: function(m) { return ["MA", "TO"].indexOf(m.uf) !== -1; } },
+  { id: "mu_ac_ap_rr", name: "Pertence ao Acre, Amapá ou Roraima", desc: "", check: function(m) { return ["AC", "AP", "RR"].indexOf(m.uf) !== -1; } },
+  { id: "mu_pop_50k", name: "População > 50.000 habitantes", desc: "IBGE População (2026)", check: function(m) { return m.pop > 50000; } },
+  { id: "mu_pop_20k", name: "População > 20.000 habitantes", desc: "IBGE População (2026)", check: function(m) { return m.pop > 20000; } },
+  { id: "mu_pop_sub15k", name: "População < 15.000 habitantes", desc: "IBGE População (2026)", check: function(m) { return m.pop < 15000; } },
+  { id: "mu_area_10k", name: "Área Territorial > 10.000 km²", desc: "MapBiomas (2024)", check: function(m) { return (m.area_km2 || 0) > 10000; } },
+  { id: "mu_area_sub2k", name: "Área Territorial < 2.000 km²", desc: "MapBiomas (2024)", check: function(m) { return (m.area_km2 || 0) < 2000; } },
   { id: "mu_forest_75", name: "Mais de 75% de Floresta Nativa", desc: "MapBiomas (2024)", check: function(m) { return (m.forest_pct || 0) > 75.0; } },
   { id: "mu_forest_sub50", name: "Menos de 50% de Cobertura Florestal", desc: "MapBiomas (2024)", check: function(m) { return (m.forest_pct || 0) < 50.0; } },
   { id: "mu_exp_1m", name: "Exportador (> US$ 1 milhão FOB)", desc: "Comex Stat (2025)", check: function(m) { return (m.exports_usd || 0) > 1000000; } },
   { id: "mu_exp_10m", name: "Exportador (> US$ 10 milhões FOB)", desc: "Comex Stat (2025)", check: function(m) { return (m.exports_usd || 0) > 10000000; } },
-  { id: "mu_exp_pc_500", name: "Exportação > US$ 500 / hab", desc: "Comex Stat / IBGE", check: function(m) { return (m.exports_pc || 0) > 500.0; } },
-  { id: "mu_gd_ppc_35k", name: "PIB per capita > R$ 35.000", desc: "IBGE PIB dos Municípios", check: function(m) { return (m.gd_ppc || 0) > 35000; } },
-  { id: "mu_gdp_500m", name: "PIB Municipal > R$ 500 milhões", desc: "IBGE PIB dos Municípios", check: function(m) { return (m.gdp_mil || 0) > 500000; } },
-  { id: "mu_letra_smp", name: "Nome começa com S, M ou P", desc: "Toponímia oficial", check: function(m) { return ["S", "M", "P"].indexOf(m.name.charAt(0)) !== -1; } },
-  { id: "mu_arco", name: "Município no Arco do Desmatamento", desc: "Ministério do Meio Ambiente", check: function(m) { return !!ARCO_DESMATAMENTO_NAMES[m.name]; } }
+  { id: "mu_exp_pc_500", name: "Exportação > US$ 500 / hab", desc: "Comex Stat (2025) / IBGE População", check: function(m) { return (m.exports_pc || 0) > 500.0; } },
+  { id: "mu_gd_ppc_35k", name: "PIB per capita > R$ 35.000", desc: "IBGE PIB dos Municípios (2023)", check: function(m) { return (m.gd_ppc || 0) > 35000; } },
+  { id: "mu_gdp_500m", name: "PIB Municipal > R$ 500 milhões", desc: "IBGE PIB dos Municípios (2023)", check: function(m) { return (m.gdp_mil || 0) > 500000; } },
+  { id: "mu_letra_smp", name: "Nome começa com S, M ou P", desc: "", check: function(m) { return ["S", "M", "P"].indexOf(m.name.charAt(0)) !== -1; } }
 ];
 
 // Gerador procedimental garantido por data:
@@ -1689,7 +1711,15 @@ var versusTimerInterval = null;
 var pendingVersusResult = null;
 
 var streakCount = 0;
+var streakTotalSeconds = 0;
 var currentStreakPuzzle = null;
+
+function formatElapsedMMSS(totalSeconds) {
+  var s = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  var mins = String(Math.floor(s / 60)).padStart(2, '0');
+  var secs = String(s % 60).padStart(2, '0');
+  return mins + ":" + secs;
+}
 
 function getTodayDateString() {
   var now = new Date();
@@ -1830,13 +1860,17 @@ function setGridDifficulty(diff) {
   var state = gridDifficultyStates[activeGridDifficulty];
   var currentSet = getCurrentGridSet();
 
-  document.getElementById('col-header-0').innerHTML = currentSet.cols[0].name + `<br><small style="font-weight:400;color:#555">${currentSet.cols[0].desc}</small>`;
-  document.getElementById('col-header-1').innerHTML = currentSet.cols[1].name + `<br><small style="font-weight:400;color:#555">${currentSet.cols[1].desc}</small>`;
-  document.getElementById('col-header-2').innerHTML = currentSet.cols[2].name + `<br><small style="font-weight:400;color:#555">${currentSet.cols[2].desc}</small>`;
+  function formatGridHeader(dim) {
+    return dim.name + (dim.desc ? `<br><small style="font-weight:400;color:#555">${dim.desc}</small>` : '');
+  }
 
-  document.getElementById('row-header-0').innerHTML = currentSet.rows[0].name + `<br><small style="font-weight:400;color:#555">${currentSet.rows[0].desc}</small>`;
-  document.getElementById('row-header-1').innerHTML = currentSet.rows[1].name + `<br><small style="font-weight:400;color:#555">${currentSet.rows[1].desc}</small>`;
-  document.getElementById('row-header-2').innerHTML = currentSet.rows[2].name + `<br><small style="font-weight:400;color:#555">${currentSet.rows[2].desc}</small>`;
+  document.getElementById('col-header-0').innerHTML = formatGridHeader(currentSet.cols[0]);
+  document.getElementById('col-header-1').innerHTML = formatGridHeader(currentSet.cols[1]);
+  document.getElementById('col-header-2').innerHTML = formatGridHeader(currentSet.cols[2]);
+
+  document.getElementById('row-header-0').innerHTML = formatGridHeader(currentSet.rows[0]);
+  document.getElementById('row-header-1').innerHTML = formatGridHeader(currentSet.rows[1]);
+  document.getElementById('row-header-2').innerHTML = formatGridHeader(currentSet.rows[2]);
 
   document.getElementById('grid-score').innerText = state.score;
   document.getElementById('grid-hits').innerText = state.hits;
@@ -2273,7 +2307,7 @@ var QUESTION_SPECS = [
     unit: "R$",
     question: "Qual cidade apresenta MAIOR PIB per capita?",
     hint: "O PIB per capita divide o valor adicionado de toda a economia local pelo número de habitantes, revelando a produtividade econômica média do município.",
-    source: "IBGE / PIB dos Municípios",
+    source: "IBGE / PIB dos Municípios (2023)",
     rCode: "datazoom.amazonia::load_pibmunic()",
     filterFn: function(m) { return m.pop >= 15000 && (m.gd_ppc || 0) >= 15000; },
     isPeer: function(a, b) {
@@ -2288,7 +2322,7 @@ var QUESTION_SPECS = [
     unit: "milhões R$",
     question: "Qual cidade possui MAIOR PIB total (produção econômica municipal)?",
     hint: "Soma de todos os bens e serviços finais produzidos a preços correntes no município, refletindo a escala econômica agregada da localidade.",
-    source: "IBGE / PIB dos Municípios",
+    source: "IBGE / PIB dos Municípios (2023)",
     rCode: "datazoom.amazonia::load_pibmunic()",
     filterFn: function(m) { return m.pop >= 25000 && (m.gdp_mil || 0) >= 300000; },
     isPeer: function(a, b) {
@@ -2303,7 +2337,7 @@ var QUESTION_SPECS = [
     unit: "% floresta",
     question: "Qual cidade possui MAIOR proporção de floresta nativa preservada (% do território)?",
     hint: "Calculado pela razão oficial entre a área de cobertura florestal natural e a área territorial total do município monitorada por satélite.",
-    source: "MapBiomas Coleção 9 (2024)",
+    source: "MapBiomas Coleção 10 (2024)",
     rCode: "datazoom.amazonia::load_mapbiomas(dataset = 'municipality_coverage')",
     filterFn: function(m) { return m.pop >= 15000 && (m.forest_pct || 0) >= 5; },
     isPeer: function(a, b) {
@@ -2318,7 +2352,7 @@ var QUESTION_SPECS = [
     unit: "habitantes",
     question: "Qual cidade possui MAIOR população residente?",
     hint: "População residente estimada pelos levantamentos demográficos e Censos oficiais do IBGE.",
-    source: "IBGE / Estimativas & Censo",
+    source: "IBGE / Estimativas & Censo (2026)",
     rCode: "datazoom.amazonia::load_population()",
     filterFn: function(m) { return m.pop >= 20000; },
     isPeer: function(a, b) {
@@ -2334,7 +2368,7 @@ var QUESTION_SPECS = [
     unit: "km²",
     question: "Qual cidade possui MAIOR extensão territorial (área em km²)?",
     hint: "Área territorial total oficial da malha municipal calculada pelo IBGE e MapBiomas.",
-    source: "IBGE / Malha Municipal & MapBiomas",
+    source: "MapBiomas Coleção 10 (2024)",
     rCode: "datazoom.amazonia::load_mapbiomas(dataset = 'municipality_coverage')",
     filterFn: function(m) { return m.pop >= 10000 && (m.area_km2 || 0) >= 1000; },
     isPeer: function(a, b) {
@@ -2484,6 +2518,7 @@ function initVersusStreakUI() {
   document.getElementById('versus-game-container').style.display = 'block';
 
   streakCount = 0;
+  streakTotalSeconds = 0;
   document.getElementById('versus-streak-badge').innerText = streakCount;
 
   var leftChances = getStreakChancesRemaining();
@@ -2549,7 +2584,7 @@ function handleVersusSelection(chosenSide) {
     var puzzle = VERSUS_DAILY_PUZZLES[versusDailyIndex];
     var isCorrect = (chosenSide === puzzle.winner);
 
-    versusDailyAnswers[versusDailyIndex] = { chosen: chosenSide, correct: isCorrect, time: timeTaken };
+    versusDailyAnswers[versusDailyIndex] = { chosen: chosenSide, correct: isCorrect, time: timeTaken, seconds: versusTimerSeconds };
     if (isCorrect) versusDailyScore++;
     document.getElementById('versus-score-badge').innerText = `${versusDailyScore} / 5`;
 
@@ -2564,6 +2599,7 @@ function handleVersusSelection(chosenSide) {
   } else {
     // MODO STREAK
     clearInterval(versusTimerInterval);
+    streakTotalSeconds += versusTimerSeconds;
     var puzzle = currentStreakPuzzle;
     var isCorrect = (chosenSide === puzzle.winner);
 
@@ -2664,14 +2700,19 @@ function showVersusDailyFinalScreen() {
   var title = document.getElementById('versus-completion-title');
   var msg = document.getElementById('versus-completion-msg');
 
+  var totalVersusSecs = versusDailyAnswers.reduce(function(acc, ans) {
+    return acc + (ans && typeof ans.seconds === 'number' ? ans.seconds : 0);
+  }, 0);
+  var versusTotalTimeStr = formatElapsedMMSS(totalVersusSecs);
+
   title.innerText = "Modo Versus Diário Concluído!";
   title.style.color = "var(--green-btn)";
-  msg.innerText = `Você finalizou os 5 desafios de hoje! Total de Acertos: ${versusDailyScore} de 5 perguntas.`;
+  msg.innerText = `Você finalizou os 5 desafios de hoje em ${versusTotalTimeStr}! Total de Acertos: ${versusDailyScore} de 5 perguntas.`;
 
   pendingVersusResult = {
     mode: 'Modo Versus',
     score: `${versusDailyScore} de 5 acertos`,
-    time: '5 Desafios'
+    time: versusTotalTimeStr
   };
 
   document.getElementById('versus-completion-actions').innerHTML = `
@@ -2698,10 +2739,12 @@ function showStreakFinalScreen() {
   title.style.color = "var(--danger-red)";
   msg.innerText = `Você atingiu uma sequência de ${streakCount} acertos consecutivos. Restam ${leftChances} chance(s) para hoje.`;
 
+  var streakTimeStr = formatElapsedMMSS(streakTotalSeconds);
+
   pendingVersusResult = {
     mode: 'Modo Streak',
     score: `Streak: ${streakCount}`,
-    time: `Sequência Concluída`
+    time: streakTimeStr
   };
 
   var actionHtml = '';
@@ -2795,13 +2838,67 @@ function updateMidnightCountdown() {
 // ==============================================================================
 // PLACAR OFICIAL (ONLINE HIBRIDO: JSON + API + LOCALSTORAGE)
 // ==============================================================================
+function normalizeLeaderboardModeKey(modeStr) {
+  var s = String(modeStr || "").toLowerCase();
+  if (s === 'grid-easy' || s.indexOf('estados') !== -1) return 'grid-easy';
+  if (s === 'grid-hard' || s.indexOf('munic') !== -1) return 'grid-hard';
+  if (s === 'versus' || s.indexOf('versus') !== -1) return 'versus';
+  if (s === 'streak' || s.indexOf('streak') !== -1) return 'streak';
+  return 'other';
+}
+
+function getLeaderboardModeDisplay(modeKey, fallback) {
+  if (modeKey === 'grid-easy') return 'Modo Grid (Estados)';
+  if (modeKey === 'grid-hard') return 'Modo Grid (Municípios)';
+  if (modeKey === 'versus') return 'Modo Versus';
+  if (modeKey === 'streak') return 'Modo Streak';
+  return fallback || 'Desafio';
+}
+
+function formatLeaderboardDate(dateVal) {
+  var s = String(dateVal || "").trim();
+  if (!s) return "--/--/----";
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return s;
+  var parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    return parsed.toLocaleDateString('pt-BR');
+  }
+  return s.slice(0, 16);
+}
+
+function extractLeaderboardTime(timeVal, detailVal) {
+  var t = String(timeVal || "").trim();
+  if (/^\d{2}:\d{2}$/.test(t)) return t;
+  var d = String(detailVal || "").trim();
+  var emMatch = d.match(/\bem\s+(\d{2}:\d{2})/i);
+  if (emMatch) return emMatch[1];
+  var mmssMatch = d.match(/\b(\d{2}:\d{2})\b/);
+  if (mmssMatch) return mmssMatch[1];
+  return t || '--:--';
+}
+
+function extractNumericScore(scoreVal) {
+  var m = String(scoreVal || "").match(/\d+/);
+  return m ? parseInt(m[0], 10) : 0;
+}
+
+function parseTimeToSeconds(timeStr) {
+  var m = String(timeStr || "").match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return Infinity;
+  return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+}
+
 function saveRecord(playerName, mode, scoreVal, timeStr) {
+  var modeKey = normalizeLeaderboardModeKey(mode);
+  var numericScore = extractNumericScore(scoreVal);
   var newEntry = {
     id: "dz-" + Date.now(),
     name: playerName,
-    mode: mode,
-    modeLabel: mode,
+    mode: getLeaderboardModeDisplay(modeKey, mode),
+    modeKey: modeKey,
+    modeLabel: getLeaderboardModeDisplay(modeKey, mode),
     score: scoreVal,
+    numericScore: numericScore,
     time: timeStr,
     detail: `${scoreVal} em ${timeStr}`,
     date: new Date().toLocaleDateString('pt-BR')
@@ -2823,10 +2920,8 @@ function saveRecord(playerName, mode, scoreVal, timeStr) {
       body: JSON.stringify({
         id: newEntry.id,
         name: playerName,
-        mode: mode.indexOf('Grid (Estados)') !== -1 ? 'grid-easy' :
-              mode.indexOf('Grid (Municípios)') !== -1 ? 'grid-hard' :
-              mode.indexOf('Versus') !== -1 ? 'versus' : 'streak',
-        score: parseInt(String(scoreVal).replace(/\D/g, '') || '1', 10),
+        mode: modeKey === 'other' ? 'grid-easy' : modeKey,
+        score: Math.max(1, numericScore),
         detail: newEntry.detail,
         date: newEntry.date
       })
@@ -2837,56 +2932,105 @@ function saveRecord(playerName, mode, scoreVal, timeStr) {
 function renderLeaderboard() {
   var tbody = document.getElementById('leaderboard-body');
   var badge = document.getElementById('lb-sync-badge');
+  var filterEl = document.getElementById('lb-mode-filter');
+  var selectedMode = filterEl ? filterEl.value : 'all';
 
-  fetch(STATIC_LB_URL, { cache: "no-store" })
+  var fetchRemote = REMOTE_LEADERBOARD_ENDPOINT
+    ? fetch(REMOTE_LEADERBOARD_ENDPOINT, { cache: "no-store" })
+        .then(function(r) { return r.ok ? r.json() : { entries: [] }; })
+        .catch(function() { return { entries: [] }; })
+    : Promise.resolve({ entries: [] });
+
+  var fetchStatic = fetch(STATIC_LB_URL, { cache: "no-store" })
     .then(function(r) { return r.ok ? r.json() : { entries: [] }; })
-    .catch(function() { return { entries: [] }; })
-    .then(function(staticData) {
-      var staticList = (staticData && Array.isArray(staticData.entries)) ? staticData.entries : [];
-      var localList = [];
-      try { localList = JSON.parse(localStorage.getItem('datazoom_records') || '[]'); } catch (e) {}
+    .catch(function() { return { entries: [] }; });
 
-      var merged = [];
-      var map = {};
+  Promise.all([fetchRemote, fetchStatic]).then(function(results) {
+    var remoteList = (results[0] && Array.isArray(results[0].entries)) ? results[0].entries : [];
+    var staticList = (results[1] && Array.isArray(results[1].entries)) ? results[1].entries : [];
+    var localList = [];
+    try { localList = JSON.parse(localStorage.getItem('datazoom_records') || '[]'); } catch (e) {}
 
-      localList.forEach(function(it) {
-        var k = it.name + "__" + it.mode + "__" + it.score;
-        map[k] = true;
-        merged.push(it);
+    var merged = [];
+    var seen = {};
+
+    function addEntry(entry) {
+      var modeKey = entry.modeKey || normalizeLeaderboardModeKey(entry.mode || entry.modeLabel);
+      var numericScore = typeof entry.numericScore === 'number' ? entry.numericScore : extractNumericScore(entry.score);
+      var cleanDate = formatLeaderboardDate(entry.date);
+      var dedupKey = String(entry.name || '').trim().toLowerCase() + "__" + modeKey + "__" + numericScore + "__" + cleanDate;
+      if (seen[dedupKey]) return;
+      seen[dedupKey] = true;
+      merged.push({
+        name: entry.name || 'Jogador',
+        modeKey: modeKey,
+        mode: getLeaderboardModeDisplay(modeKey, entry.mode || entry.modeLabel),
+        score: entry.score,
+        numericScore: numericScore,
+        time: extractLeaderboardTime(entry.time, entry.detail),
+        date: cleanDate
       });
+    }
 
-      staticList.forEach(function(it) {
-        var k = it.name + "__" + it.modeLabel + "__" + it.score;
-        if (!map[k]) {
-          merged.push({
-            name: it.name,
-            mode: it.modeLabel || it.mode,
-            score: it.score + (it.maxScore ? ` / ${it.maxScore}` : ' pts'),
-            time: it.detail || '--:--',
-            date: it.date
-          });
-        }
-      });
-
-      if (merged.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #888;">Nenhuma partida concluída ainda.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = merged.slice(0, 30).map(function(item) {
-        return `
-          <tr>
-            <td><strong>${item.name || 'Jogador'}</strong></td>
-            <td>${item.mode}</td>
-            <td><span style="font-family: monospace; font-weight: 700; color: var(--green-btn);">${item.score}</span></td>
-            <td>${item.time}</td>
-            <td style="color: #666; font-size: 11px;">${item.date}</td>
-          </tr>
-        `;
-      }).join('');
-
-      if (badge) badge.innerText = "Online · Sincronizado";
+    localList.forEach(function(it) {
+      addEntry(it);
     });
+
+    remoteList.concat(staticList).forEach(function(it) {
+      var modeKey = normalizeLeaderboardModeKey(it.mode || it.modeLabel);
+      var scoreDisplay = it.score;
+      if (typeof it.score === 'number' || /^\d+$/.test(String(it.score || ''))) {
+        if (modeKey === 'versus') {
+          scoreDisplay = it.score + ' de 5 acertos';
+        } else if (modeKey === 'streak') {
+          scoreDisplay = 'Streak: ' + it.score;
+        } else {
+          scoreDisplay = it.score + ' pts';
+        }
+      }
+      addEntry({
+        name: it.name,
+        modeKey: modeKey,
+        mode: it.modeLabel || it.mode,
+        score: scoreDisplay,
+        numericScore: extractNumericScore(it.score),
+        time: it.time,
+        detail: it.detail,
+        date: it.date
+      });
+    });
+
+    var filtered = selectedMode === 'all'
+      ? merged
+      : merged.filter(function(item) { return item.modeKey === selectedMode; });
+
+    filtered.sort(function(a, b) {
+      if (b.numericScore !== a.numericScore) {
+        return b.numericScore - a.numericScore;
+      }
+      return parseTimeToSeconds(a.time) - parseTimeToSeconds(b.time);
+    });
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center !important; color: #888;">Nenhuma partida concluída neste modo ainda.</td></tr>';
+      if (badge) badge.innerText = "Online · Sincronizado";
+      return;
+    }
+
+    tbody.innerHTML = filtered.slice(0, 30).map(function(item) {
+      return `
+        <tr>
+          <td><strong>${item.name}</strong></td>
+          <td>${item.mode}</td>
+          <td><span style="font-family: monospace; font-weight: 700; color: var(--green-btn);">${item.score}</span></td>
+          <td>${item.time}</td>
+          <td style="color: #666; font-size: 11px;">${item.date}</td>
+        </tr>
+      `;
+    }).join('');
+
+    if (badge) badge.innerText = "Online · Sincronizado";
+  });
 }
 
 // ==============================================================================
@@ -2906,8 +3050,6 @@ fetch(DATA_JSON_URL)
         pop: s.pop,
         n_munis: s.n_munis,
         area_km2: s.area_km2,
-        cattle: s.cattle,
-        soy: s.soy,
         gdp_mil: s.gdp_mil,
         gd_ppc: s.gd_ppc,
         exports_usd: s.exports_usd,
@@ -2928,8 +3070,7 @@ fetch(DATA_JSON_URL)
         gd_ppc: m.gd_ppc,
         exports_usd: m.exports_usd,
         exports_pc: m.exports_pc || (m.pop ? Math.round(m.exports_usd / m.pop) : 0),
-        forest_pct: m.forest_pct,
-        in_arco: !!ARCO_DESMATAMENTO_NAMES[m.name]
+        forest_pct: m.forest_pct
       };
     });
 
