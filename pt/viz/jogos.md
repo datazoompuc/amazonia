@@ -1339,6 +1339,14 @@ function formatMetricUnit(val, unit) {
     return "R$ " + reais.toLocaleString('pt-BR');
   }
   if (unit === 'R$') return "R$ " + num.toLocaleString('pt-BR');
+  if (unit === '% dos partos' || unit === '% dos nascimentos' || unit === '% floresta') {
+    var dec = (Number(val) || 0).toFixed(1).replace(".", ",");
+    return dec + "%";
+  }
+  if (unit === 'por 1.000 hab.' || unit === 'por 1.000 nascidos vivos') {
+    var decRate = (Number(val) || 0).toFixed(1).replace(".", ",");
+    return decRate + " " + unit;
+  }
   return num.toLocaleString('pt-BR') + (unit ? " " + unit : "");
 }
 
@@ -1374,7 +1382,14 @@ var STATE_GRID_DIMENSIONS = [
   { id: "st_gdp_50bi", name: "PIB Estadual > R$ 50 bilhões", desc: "IBGE PIB dos Municípios (2023)", check: function(s) { return (s.gdp_mil || 0) > 50000000; } },
   { id: "st_gd_ppc_25k", name: "PIB per capita > R$ 25.000", desc: "IBGE PIB dos Municípios (2023)", check: function(s) { return (s.gd_ppc || 0) > 25000; } },
 
-  // 6. Nome do Estado (senso comum — sem fonte de base de dados)
+  // 6. Saúde (DATASUS SINASC & SIM)
+  { id: "st_cesarean_55", name: "Partos cesáreos > 55%", desc: "DATASUS SINASC (2024)", check: function(s) { return (s.cesarean_pct || 0) > 55.0; } },
+  { id: "st_prenatal_65", name: "Pré-natal 7+ consultas > 65%", desc: "DATASUS SINASC (2024)", check: function(s) { return (s.prenatal_7mais_pct || 0) > 65.0; } },
+  { id: "st_birth_rate_14", name: "Natalidade > 14 / 1.000 hab.", desc: "DATASUS SINASC (2024)", check: function(s) { return (s.birth_rate_1k || 0) > 14.0; } },
+  { id: "st_mort_rate_55", name: "Mortalidade geral > 5,5 / 1.000 hab.", desc: "DATASUS SIM (2024)", check: function(s) { return (s.mortality_rate_1k || 0) > 5.5; } },
+  { id: "st_infant_mort_15", name: "Mortalidade infantil > 15 / 1.000 nasc.", desc: "DATASUS SIM / SINASC (2024)", check: function(s) { return (s.infant_mort_rate || 0) > 15.0; } },
+
+  // 7. Nome do Estado (senso comum — sem fonte de base de dados)
   { id: "st_letra_a", name: "Nome começa com a letra A", desc: "", check: function(s) { return s.name.charAt(0) === 'A'; } },
   { id: "st_letra_mprt", name: "Nome começa com M, P, R ou T", desc: "", check: function(s) { return ["M", "P", "R", "T"].indexOf(s.name.charAt(0)) !== -1; } }
 ];
@@ -1397,6 +1412,11 @@ var MUNI_GRID_DIMENSIONS = [
   { id: "mu_exp_pc_500", name: "Exportação > US$ 500 / hab", desc: "Comex Stat (2025) / IBGE População", check: function(m) { return (m.exports_pc || 0) > 500.0; } },
   { id: "mu_gd_ppc_35k", name: "PIB per capita > R$ 35.000", desc: "IBGE PIB dos Municípios (2023)", check: function(m) { return (m.gd_ppc || 0) > 35000; } },
   { id: "mu_gdp_500m", name: "PIB Municipal > R$ 500 milhões", desc: "IBGE PIB dos Municípios (2023)", check: function(m) { return (m.gdp_mil || 0) > 500000; } },
+  { id: "mu_cesarean_55", name: "Partos cesáreos > 55%", desc: "DATASUS SINASC (2024)", check: function(m) { return (m.cesarean_pct || 0) > 55.0; } },
+  { id: "mu_prenatal_70", name: "Pré-natal 7+ consultas > 70%", desc: "DATASUS SINASC (2024)", check: function(m) { return (m.prenatal_7mais_pct || 0) > 70.0; } },
+  { id: "mu_birth_rate_16", name: "Natalidade > 16 / 1.000 hab.", desc: "DATASUS SINASC (2024)", check: function(m) { return (m.birth_rate_1k || 0) > 16.0; } },
+  { id: "mu_mort_rate_6", name: "Mortalidade geral > 6 / 1.000 hab.", desc: "DATASUS SIM (2024)", check: function(m) { return (m.mortality_rate_1k || 0) > 6.0; } },
+  { id: "mu_infant_mort_15", name: "Mortalidade infantil > 15 / 1.000 nasc.", desc: "DATASUS SIM / SINASC (2024)", check: function(m) { return (m.infant_mort_rate || 0) > 15.0; } },
   { id: "mu_letra_smp", name: "Nome começa com S, M ou P", desc: "", check: function(m) { return ["S", "M", "P"].indexOf(m.name.charAt(0)) !== -1; } }
 ];
 
@@ -2391,6 +2411,66 @@ var QUESTION_SPECS = [
       return popRatio <= 2.2;
     },
     minRatio: 1.50
+  },
+  {
+    category: "Saúde / Nascimentos",
+    metric: "cesarean_pct",
+    unit: "% dos partos",
+    question: "Qual cidade possui MAIOR proporção de partos cesáreos (% dos partos)?",
+    hint: "Percentual de nascidos vivos por parto cesáreo em relação ao total de partos com tipo informado no município.",
+    source: "DATASUS / SINASC (2024)",
+    rCode: "datazoom.amazonia::load_datasus(dataset = 'sinasc')",
+    filterFn: function(m) { return m.pop >= 20000 && (m.births || 0) >= 200 && (m.cesarean_pct || 0) >= 10; },
+    isPeer: function(a, b) {
+      var popRatio = Math.max(a.pop, b.pop) / Math.max(Math.min(a.pop, b.pop), 1);
+      return popRatio <= 2.2;
+    },
+    minRatio: 1.35
+  },
+  {
+    category: "Saúde / Pré-natal",
+    metric: "prenatal_7mais_pct",
+    unit: "% dos nascimentos",
+    question: "Qual cidade possui MAIOR cobertura de pré-natal adequado (7+ consultas)?",
+    hint: "Percentual de nascidos vivos cujas mães realizaram 7 ou mais consultas de pré-natal registradas no SINASC.",
+    source: "DATASUS / SINASC (2024)",
+    rCode: "datazoom.amazonia::load_datasus(dataset = 'sinasc')",
+    filterFn: function(m) { return m.pop >= 20000 && (m.births || 0) >= 200 && (m.prenatal_7mais_pct || 0) >= 20; },
+    isPeer: function(a, b) {
+      var popRatio = Math.max(a.pop, b.pop) / Math.max(Math.min(a.pop, b.pop), 1);
+      return popRatio <= 2.2;
+    },
+    minRatio: 1.30
+  },
+  {
+    category: "Saúde / Natalidade",
+    metric: "birth_rate_1k",
+    unit: "por 1.000 hab.",
+    question: "Qual cidade possui MAIOR taxa de natalidade (nascidos vivos por 1.000 hab.)?",
+    hint: "Número de nascidos vivos registrados no ano dividido pela população residente do município (por 1.000 habitantes).",
+    source: "DATASUS / SINASC (2024) & IBGE População",
+    rCode: "datazoom.amazonia::load_datasus(dataset = 'sinasc')",
+    filterFn: function(m) { return m.pop >= 20000 && (m.births || 0) >= 200 && (m.birth_rate_1k || 0) >= 5; },
+    isPeer: function(a, b) {
+      var popRatio = Math.max(a.pop, b.pop) / Math.max(Math.min(a.pop, b.pop), 1);
+      return popRatio <= 2.2;
+    },
+    minRatio: 1.35
+  },
+  {
+    category: "Saúde / Mortalidade",
+    metric: "mortality_rate_1k",
+    unit: "por 1.000 hab.",
+    question: "Qual cidade possui MAIOR taxa de mortalidade geral (óbitos por 1.000 hab.)?",
+    hint: "Número de óbitos não fetais registrados no Sistema de Informações sobre Mortalidade (SIM) por 1.000 habitantes.",
+    source: "DATASUS / SIM (2024) & IBGE População",
+    rCode: "datazoom.amazonia::load_datasus(dataset = 'sim')",
+    filterFn: function(m) { return m.pop >= 20000 && (m.deaths || 0) >= 80 && (m.mortality_rate_1k || 0) >= 2; },
+    isPeer: function(a, b) {
+      var popRatio = Math.max(a.pop, b.pop) / Math.max(Math.min(a.pop, b.pop), 1);
+      return popRatio <= 2.2;
+    },
+    minRatio: 1.35
   }
 ];
 
@@ -3055,6 +3135,13 @@ fetch(DATA_JSON_URL)
         exports_usd: s.exports_usd,
         exports_pc: s.exports_pc || (s.pop ? Math.round(s.exports_usd / s.pop) : 0),
         forest_pct: s.forest_pct,
+        births: s.births,
+        birth_rate_1k: s.birth_rate_1k,
+        cesarean_pct: s.cesarean_pct,
+        prenatal_7mais_pct: s.prenatal_7mais_pct,
+        deaths: s.deaths,
+        mortality_rate_1k: s.mortality_rate_1k,
+        infant_mort_rate: s.infant_mort_rate,
         is_uf: true
       };
     });
@@ -3070,7 +3157,14 @@ fetch(DATA_JSON_URL)
         gd_ppc: m.gd_ppc,
         exports_usd: m.exports_usd,
         exports_pc: m.exports_pc || (m.pop ? Math.round(m.exports_usd / m.pop) : 0),
-        forest_pct: m.forest_pct
+        forest_pct: m.forest_pct,
+        births: m.births,
+        birth_rate_1k: m.birth_rate_1k,
+        cesarean_pct: m.cesarean_pct,
+        prenatal_7mais_pct: m.prenatal_7mais_pct,
+        deaths: m.deaths,
+        mortality_rate_1k: m.mortality_rate_1k,
+        infant_mort_rate: m.infant_mort_rate
       };
     });
 
