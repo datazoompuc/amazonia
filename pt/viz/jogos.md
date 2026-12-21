@@ -319,6 +319,30 @@ description: "Explore os microdados oficiais da Amazônia Legal pelos nossos min
     background: #f0f7f0 !important;
     cursor: default;
   }
+  .grid-cell.filled.editable {
+    cursor: pointer;
+  }
+  .grid-cell.filled.editable:hover {
+    border-color: #1f5c22 !important;
+    background: #e4f2e5 !important;
+  }
+  .grid-cell-remove-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    background: #fff5f5;
+    border: 1px solid #f0c9c9;
+    border-radius: 4px;
+    color: #9e1f1f;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .grid-cell-remove-row:hover {
+    background: #fdeaea;
+  }
   .grid-cell.gabarito-cell {
     border: 2px solid #c62828 !important;
     background: #fff5f5 !important;
@@ -1954,7 +1978,7 @@ function renderGridBoardFromState() {
       var cellEl = document.getElementById(`cell-${r}-${c}`);
       var cellVal = state.cells[r][c];
 
-      cellEl.classList.remove('filled', 'gabarito-cell');
+      cellEl.classList.remove('filled', 'editable', 'gabarito-cell');
       if (cellVal) {
         if (cellVal.isGabarito) {
           cellEl.classList.add('gabarito-cell');
@@ -1964,9 +1988,11 @@ function renderGridBoardFromState() {
           `;
         } else {
           cellEl.classList.add('filled');
+          var canEditEasy = (activeGridDifficulty === 'easy' && !state.completed);
+          if (canEditEasy) cellEl.classList.add('editable');
           cellEl.innerHTML = `
             <div class="grid-cell-city">${cellVal.name} (${cellVal.uf})</div>
-            <div class="grid-cell-meta">Acerto</div>
+            <div class="grid-cell-meta">${canEditEasy ? 'Acerto · Trocar' : 'Acerto'}</div>
           `;
         }
       } else {
@@ -2019,15 +2045,18 @@ function toggleAssistMode() {
 
 function openCellInput(row, col) {
   var state = gridDifficultyStates[activeGridDifficulty];
-  if (state.completed || state.cells[row][col]) return;
+  if (state.completed) return;
+  if (state.cells[row][col] && activeGridDifficulty !== 'easy') return;
 
   currentInputCell = { r: row, c: col };
   var currentSet = getCurrentGridSet();
   var rowDef = currentSet.rows[row];
   var colDef = currentSet.cols[col];
+  var existingCell = state.cells[row][col];
 
-  document.getElementById('input-target-title').innerText =
-    `Preenchendo Célula: [${rowDef.name}] × [${colDef.name}]`;
+  document.getElementById('input-target-title').innerText = existingCell
+    ? `Trocando Célula (atual: ${existingCell.name} - ${existingCell.uf}): [${rowDef.name}] × [${colDef.name}]`
+    : `Preenchendo Célula: [${rowDef.name}] × [${colDef.name}]`;
 
   document.getElementById('grid-error-alert').style.display = 'none';
   document.getElementById('hints-panel').style.display = 'block';
@@ -2051,6 +2080,33 @@ function openCellInput(row, col) {
 function closeCellInput() {
   document.getElementById('cell-input-panel').style.display = 'none';
   currentInputCell = null;
+}
+
+function clearGridCell(row, col) {
+  if (activeGridDifficulty !== 'easy') return;
+  var state = gridDifficultyStates.easy;
+  if (state.completed || !state.cells[row][col]) return;
+
+  state.cells[row][col] = null;
+  state.hits = Math.max(0, state.hits - 1);
+  state.score = Math.max(0, state.score - 100);
+
+  document.getElementById('grid-hits').innerText = state.hits;
+  document.getElementById('grid-score').innerText = state.score;
+
+  renderGridBoardFromState();
+  closeCellInput();
+}
+
+function findItemPositionInGrid(state, itemId) {
+  for (var r = 0; r < 3; r++) {
+    for (var c = 0; c < 3; c++) {
+      if (state.cells[r][c] && state.cells[r][c].id === itemId) {
+        return { r: r, c: c };
+      }
+    }
+  }
+  return null;
 }
 
 function renderOptionsList(filterText) {
@@ -2137,23 +2193,47 @@ function renderOptionsList(filterText) {
     return;
   }
 
+  var currentExisting = currentInputCell ? state.cells[currentInputCell.r][currentInputCell.c] : null;
+  var isEasyMode = (activeGridDifficulty === 'easy');
+
   var matches = pool.filter(function(item) {
-    if (usedMap[item.id]) return false;
+    if (isEasyMode) {
+      if (currentExisting && currentExisting.id === item.id) return false;
+    } else {
+      if (usedMap[item.id]) return false;
+    }
     var normName = item.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     var normUf = item.uf.toLowerCase();
     return normName.indexOf(normFilter) !== -1 || normUf === normFilter;
   });
 
+  var removeHtml = '';
+  if (isEasyMode && currentExisting && currentInputCell) {
+    removeHtml = `
+      <div class="grid-cell-remove-row" onclick="clearGridCell(${currentInputCell.r}, ${currentInputCell.c})">
+        <span>Remover <strong>${currentExisting.name} (${currentExisting.uf})</strong> desta célula</span>
+        <span>Limpar &times;</span>
+      </div>
+    `;
+  }
+
   if (matches.length === 0) {
-    container.innerHTML = '<div style="padding: 12px; color: #888; text-align: center; font-size: 13px;">Nenhuma localidade disponível encontrada.</div>';
+    container.innerHTML = removeHtml + '<div style="padding: 12px; color: #888; text-align: center; font-size: 13px;">Nenhuma localidade disponível encontrada.</div>';
     return;
   }
 
-  container.innerHTML = matches.slice(0, 50).map(function(item) {
+  container.innerHTML = removeHtml + matches.slice(0, 50).map(function(item) {
+    var inOtherSlot = isEasyMode && !!usedMap[item.id];
+    var actionLabel = inOtherSlot
+      ? (currentExisting ? 'Trocar de slot &harr;' : 'Mover para cá &rarr;')
+      : 'Selecionar &rarr;';
+    var badgeHtml = inOtherSlot
+      ? ' <span style="font-size:10px;color:#7a6220;background:#fff8e1;border:1px solid #e6d39c;padding:1px 5px;border-radius:3px;margin-left:4px;">Em outro slot</span>'
+      : '';
     return `
       <div class="option-row" onclick="submitGridGuess('${item.id}')">
-        <span><strong>${item.name}</strong> <small style="color: #666;">(${item.uf})</small></span>
-        <span style="font-size: 11px; color: #2e4d32; font-weight: 700;">Selecionar &rarr;</span>
+        <span><strong>${item.name}</strong> <small style="color: #666;">(${item.uf})</small>${badgeHtml}</span>
+        <span style="font-size: 11px; color: #2e4d32; font-weight: 700;">${actionLabel}</span>
       </div>
     `;
   }).join('');
@@ -2173,9 +2253,42 @@ function submitGridGuess(itemId) {
   var colValid = currentSet.cols[c].check(candidate);
 
   if (rowValid && colValid) {
-    state.cells[r][c] = { id: candidate.id, name: candidate.name, uf: candidate.uf, isGabarito: false };
-    state.hits++;
-    state.score += 100;
+    var existing = state.cells[r][c];
+    var prevPos = (activeGridDifficulty === 'easy') ? findItemPositionInGrid(state, candidate.id) : null;
+    var candidateEntry = { id: candidate.id, name: candidate.name, uf: candidate.uf, isGabarito: false };
+
+    if (prevPos && (prevPos.r !== r || prevPos.c !== c)) {
+      // Estado ja estava em outro slot: tenta trocar diretamente se o estado atual couber no slot de origem
+      if (existing) {
+        var existingItem = pool.find(function(it) { return it.id === existing.id; });
+        var canSwapBack = existingItem &&
+          currentSet.rows[prevPos.r].check(existingItem) &&
+          currentSet.cols[prevPos.c].check(existingItem);
+
+        if (canSwapBack) {
+          state.cells[prevPos.r][prevPos.c] = existing;
+          state.cells[r][c] = candidateEntry;
+        } else {
+          // Nao cabe no slot antigo: move candidate para ca e libera existing para o pool
+          state.cells[prevPos.r][prevPos.c] = null;
+          state.cells[r][c] = candidateEntry;
+          state.hits = Math.max(0, state.hits - 1);
+          state.score = Math.max(0, state.score - 100);
+        }
+      } else {
+        // Celula destino estava vazia: apenas move do slot antigo para o novo
+        state.cells[prevPos.r][prevPos.c] = null;
+        state.cells[r][c] = candidateEntry;
+      }
+    } else if (existing) {
+      // Substituindo estado atual por um estado livre do pool (hits e score inalterados)
+      state.cells[r][c] = candidateEntry;
+    } else {
+      // Preenchendo celula vazia com estado livre
+      state.cells[r][c] = candidateEntry;
+      state.hits++;
+      state.score += 100;
+    }
 
     document.getElementById('grid-hits').innerText = state.hits;
     document.getElementById('grid-score').innerText = state.score;
@@ -2237,6 +2350,7 @@ function finishGridGame(gabari) {
   var state = gridDifficultyStates[activeGridDifficulty];
   state.completed = true;
   clearInterval(gridTimerInterval);
+  renderGridBoardFromState();
 
   var panel = document.getElementById('grid-completion-panel');
   var title = document.getElementById('grid-completion-title');
